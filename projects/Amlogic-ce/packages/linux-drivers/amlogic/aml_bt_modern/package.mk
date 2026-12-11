@@ -2,13 +2,12 @@
 # Copyright (C) 2025-present Team CoreELEC (https://coreelec.org)
 
 PKG_NAME="aml_bt_modern"
-PKG_VERSION="master"
-PKG_SHA256=""
+PKG_VERSION="60d53522c1bff47a5f4ed1d263e4ed77028a598d"
+PKG_SHA256="87d4582b5ab8d8848024d78a727ac9350ba7a2faf029c382e962d9e42da9a6c7"
 PKG_ARCH="aarch64"
 PKG_LICENSE="GPL-2.0+"
 PKG_SITE="https://github.com/sotux"
-PKG_URL="https://github.com/sotux/aml_bt_modern.git"
-PKG_GIT_CLONE_BRANCH="master"
+PKG_URL="https://github.com/sotux/aml_bt_modern/archive/${PKG_VERSION}.tar.gz"
 PKG_DEPENDS_TARGET="toolchain linux"
 PKG_NEED_UNPACK="${LINUX_DEPENDS}"
 PKG_LONGDESC="Modern Amlogic Bluetooth Driver - Replaces aml_bt/w1-aml/w2-aml with unified implementation (Phase 4 Complete)"
