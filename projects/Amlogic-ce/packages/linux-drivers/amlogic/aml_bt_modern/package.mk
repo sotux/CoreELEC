@@ -35,11 +35,29 @@ makeinstall_target() {
   # Install all kernel modules
   find ${PKG_BUILD} -name "*.ko" -type f -not -path '*/\.*' -exec cp {} ${INSTALL}/$(get_full_module_dir)/aml \;
 
-  mkdir -p ${INSTALL}/$(get_full_firmware_dir)/aml
-  
-  # Install firmware if present
-  if [ -d ${PKG_BUILD}/firmware ]; then
-    find ${PKG_BUILD}/firmware -type f \( -name "*.bin" -o -name "*.conf" \) \
-      -not -path '*/\.*' -exec cp {} ${INSTALL}/$(get_full_firmware_dir)/aml \; 2>/dev/null || true
+  FWDIR=${INSTALL}/$(get_full_firmware_dir)/aml
+  mkdir -p ${FWDIR}
+
+  if [ ! -d ${PKG_BUILD}/firmware ]; then
+    echo "ERROR: missing firmware directory: ${PKG_BUILD}/firmware"
+    return 1
   fi
+
+  for fw in \
+    w1_bt_fw_uart.bin \
+    w1u_bt_fw_uart.bin \
+    w1u_bt_fw_usb.bin \
+    w2_bt_fw_uart.bin \
+    w2_bt_fw_usb.bin \
+    w2l_bt_15p4_fw_uart.bin \
+    w2l_bt_15p4_fw_usb.bin \
+    btd \
+    btiw
+  do
+    if [ ! -f ${PKG_BUILD}/firmware/${fw} ]; then
+      echo "ERROR: missing firmware file: ${PKG_BUILD}/firmware/${fw}"
+      return 1
+    fi
+    cp ${PKG_BUILD}/firmware/${fw} ${FWDIR}/
+  done
 }
