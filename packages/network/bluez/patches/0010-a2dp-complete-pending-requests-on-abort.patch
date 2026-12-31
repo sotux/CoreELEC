@@ -1,0 +1,33 @@
+--- a/profiles/audio/a2dp.c
++++ b/profiles/audio/a2dp.c
+@@ -1169,6 +1169,13 @@
+ 			setup_error_set(setup, err);
+ 			invalidate_remote_cache(setup, err);
+ 			finalize_config(setup);
++			/* A failed configuration of one SEP must not leave
++			 * pending resume/suspend requests on the shared setup
++			 * without a reply (e.g. MediaTransport1.Acquire would
++			 * never be answered and keep the owner forever).
++			 */
++			finalize_resume(setup);
++			finalize_suspend(setup);
+ 			setup_error_set(setup, NULL);
+ 			setup_unref(setup);
+ 		}
+@@ -1745,6 +1752,16 @@
+ 	if (setup_reconfigure(setup))
+ 		return;
+ 
++	/* Complete pending resume/suspend requests with an error instead of
++	 * dropping them when the setup is freed.
++	 */
++	setup_ref(setup);
++	setup_error_init(setup, AVDTP_ERRNO, ECANCELED);
++	finalize_resume(setup);
++	finalize_suspend(setup);
++	setup_error_set(setup, NULL);
++	setup_unref(setup);
++
+ 	setup_unref(setup);
+ }
+ 

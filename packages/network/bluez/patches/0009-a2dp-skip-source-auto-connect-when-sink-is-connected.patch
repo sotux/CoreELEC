@@ -1,0 +1,124 @@
+--- a/src/profile.h
++++ b/src/profile.h
+@@ -45,6 +45,12 @@
+ 	const char *remote_uuid;
+ 
+ 	bool auto_connect;
++	/* Called when the profile is about to be connected automatically (e.g.
++	 * Device1.Connect): returning true skips the profile, e.g. because it
++	 * conflicts with a profile of the same device already connected.
++	 * Explicit connections (ConnectProfile) are not affected.
++	 */
++	bool (*skip_auto_connect)(struct btd_service *service);
+ 	/* Some profiles are considered safe to be handled internally and also
+ 	 * be exposed in the GATT API. This flag give such profiles exception
+ 	 * from being claimed internally.
+--- a/src/device.c
++++ b/src/device.c
+@@ -2388,15 +2388,22 @@
+ 	return NULL;
+ }
+ 
+-static int connect_next(struct btd_device *dev)
++static int connect_next(struct btd_device *dev, bool auto_connect)
+ {
+ 	struct btd_service *service;
++	struct btd_profile *p;
+ 	int err = -ENOENT;
+ 
+ 	while (dev->pending) {
+ 		service = dev->pending->data;
++		p = btd_service_get_profile(service);
++
++		if (auto_connect && p->skip_auto_connect &&
++					p->skip_auto_connect(service))
++			err = -EALREADY;
++		else
++			err = btd_service_connect(service);
+ 
+-		err = btd_service_connect(service);
+ 		if (!err)
+ 			return 0;
+ 
+@@ -2442,7 +2449,7 @@
+ 	if (profile != btd_service_get_profile(pending))
+ 		return;
+ 
+-	if (connect_next(dev) == 0)
++	if (connect_next(dev, true) == 0)
+ 		return;
+ 
+ done:
+@@ -2777,7 +2784,7 @@
+ 	/* If there are not errors with discovery proceed conecting services */
+ 	if (!err) {
+ 		dev->pending = create_pending_list(dev, NULL);
+-		connect_next(dev);
++		connect_next(dev, true);
+ 	}
+ }
+ 
+@@ -2825,7 +2832,7 @@
+ 		dev->pending = create_pending_list(dev, NULL);
+ 	}
+ 
+-	return connect_next(dev);
++	return connect_next(dev, true);
+ }
+ 
+ DBusMessage *device_connect_profiles(struct btd_device *dev,
+@@ -2866,7 +2873,7 @@
+ 		goto resolve_services;
+ 	}
+ 
+-	err = connect_next(dev);
++	err = connect_next(dev, !uuid);
+ 	if (err < 0) {
+ 		if (err == -EALREADY)
+ 			return dbus_message_new_method_return(msg);
+@@ -5899,7 +5906,7 @@
+ 	device->pending = g_slist_append(device->pending, service);
+ 
+ 	if (g_slist_length(device->pending) == 1)
+-		connect_next(device);
++		connect_next(device, true);
+ }
+ 
+ void device_remove_profile(gpointer a, gpointer b)
+--- a/profiles/audio/a2dp.c
++++ b/profiles/audio/a2dp.c
+@@ -3677,6 +3677,26 @@
+ 	sink_unregister(service);
+ }
+ 
++static bool a2dp_source_skip_auto_connect(struct btd_service *service)
++{
++	struct btd_device *dev = btd_service_get_device(service);
++	struct btd_service *sink;
++	btd_service_state_t state;
++
++	sink = btd_device_get_service(dev, A2DP_SINK_UUID);
++	if (!sink)
++		return false;
++
++	/* Do not open the reverse stream as well when the device is already
++	 * being connected as a sink: dual-role devices may reject or stall the
++	 * second SEP, and some stop rendering audio once both are open.
++	 */
++	state = btd_service_get_state(sink);
++
++	return state == BTD_SERVICE_STATE_CONNECTING ||
++					state == BTD_SERVICE_STATE_CONNECTED;
++}
++
+ static int a2dp_source_connect(struct btd_service *service)
+ {
+ 	struct btd_device *dev = btd_service_get_device(service);
+@@ -3863,6 +3883,7 @@
+ 	.device_remove	= a2dp_source_remove,
+ 
+ 	.auto_connect	= true,
++	.skip_auto_connect = a2dp_source_skip_auto_connect,
+ 	.connect	= a2dp_source_connect,
+ 	.disconnect	= a2dp_source_disconnect,
+ 
