@@ -2,8 +2,8 @@
 # Copyright (C) 2025-present Team CoreELEC (https://coreelec.org)
 
 PKG_NAME="aml_bt_modern"
-PKG_VERSION="2213935557773630cc2bc3b8532b05fd0604445f"
-PKG_SHA256="d2bf729b7677e662d16e7c2d2920ae286bc147158bdba7d4de423869e2d860c2"
+PKG_VERSION="e95c4b097fb7e1c3b74d02f5bfe21434d51413ae"
+PKG_SHA256="2138b507fdc8c857dceb6af87caf3cb754ee25d3cbdde8db4b78cc082f0c2628"
 PKG_ARCH="aarch64"
 PKG_LICENSE="GPL-2.0+"
 PKG_SITE="https://github.com/sotux"
